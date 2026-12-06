@@ -3409,6 +3409,18 @@ fail:
 }
 
 static int
+check_hooks_timeout (hook **hooks, size_t len, const char *name, libcrun_error_t *err)
+{
+  size_t i;
+
+  for (i = 0; i < len; i++)
+    if (hooks[i]->timeout_present && hooks[i]->timeout < 0)
+      return crun_make_error (err, 0, "invalid config file, negative timeout for %s hook #%zu: `%s`", name, i,
+                              hooks[i]->path ? hooks[i]->path : "");
+  return 0;
+}
+
+static int
 check_config_file (runtime_spec_schema_config_schema *def, libcrun_context_t *context, libcrun_error_t *err)
 {
   if (UNLIKELY (def->linux == NULL))
@@ -3438,6 +3450,23 @@ check_config_file (runtime_spec_schema_config_schema *def, libcrun_context_t *co
       if (rootfs && strcmp (rootfs, "/") == 0)
         return crun_make_error (err, 0, "invalid rootfs: / is not allowed");
     }
+  if (def->hooks)
+    {
+      int ret;
+
+#define CHECK_HOOKS(F, N)                                                           \
+  ret = check_hooks_timeout ((hook **) def->hooks->F, def->hooks->F##_len, N, err); \
+  if (UNLIKELY (ret < 0))                                                           \
+    return ret;
+      CHECK_HOOKS (prestart, "prestart")
+      CHECK_HOOKS (create_runtime, "createRuntime")
+      CHECK_HOOKS (create_container, "createContainer")
+      CHECK_HOOKS (start_container, "startContainer")
+      CHECK_HOOKS (poststart, "poststart")
+      CHECK_HOOKS (poststop, "poststop")
+#undef CHECK_HOOKS
+    }
+
   return 0;
 }
 
