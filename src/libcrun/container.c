@@ -3415,8 +3415,7 @@ check_hooks_timeout (hook **hooks, size_t len, const char *name, libcrun_error_t
 
   for (i = 0; i < len; i++)
     if (hooks[i]->timeout_present && hooks[i]->timeout < 0)
-      return crun_make_error (err, 0, "invalid config file, negative timeout for %s hook #%zu: `%s`", name, i,
-                              hooks[i]->path ? hooks[i]->path : "");
+      return crun_make_error (err, 0, "invalid config file, negative timeout for %s hook #%zu: `%s`", name, i, hooks[i]->path);
   return 0;
 }
 
@@ -3454,17 +3453,29 @@ check_config_file (runtime_spec_schema_config_schema *def, libcrun_context_t *co
     {
       int ret;
 
-#define CHECK_HOOKS(F, N)                                                           \
-  ret = check_hooks_timeout ((hook **) def->hooks->F, def->hooks->F##_len, N, err); \
-  if (UNLIKELY (ret < 0))                                                           \
-    return ret;
-      CHECK_HOOKS (prestart, "prestart")
-      CHECK_HOOKS (create_runtime, "createRuntime")
-      CHECK_HOOKS (create_container, "createContainer")
-      CHECK_HOOKS (start_container, "startContainer")
-      CHECK_HOOKS (poststart, "poststart")
-      CHECK_HOOKS (poststop, "poststop")
-#undef CHECK_HOOKS
+      ret = check_hooks_timeout ((hook **) def->hooks->prestart, def->hooks->prestart_len, "prestart", err);
+      if (UNLIKELY (ret < 0))
+        return ret;
+
+      ret = check_hooks_timeout ((hook **) def->hooks->create_runtime, def->hooks->create_runtime_len, "createRuntime", err);
+      if (UNLIKELY (ret < 0))
+        return ret;
+
+      ret = check_hooks_timeout ((hook **) def->hooks->create_container, def->hooks->create_container_len, "createContainer", err);
+      if (UNLIKELY (ret < 0))
+        return ret;
+
+      ret = check_hooks_timeout ((hook **) def->hooks->start_container, def->hooks->start_container_len, "startContainer", err);
+      if (UNLIKELY (ret < 0))
+        return ret;
+
+      ret = check_hooks_timeout ((hook **) def->hooks->poststart, def->hooks->poststart_len, "poststart", err);
+      if (UNLIKELY (ret < 0))
+        return ret;
+
+      ret = check_hooks_timeout ((hook **) def->hooks->poststop, def->hooks->poststop_len, "poststop", err);
+      if (UNLIKELY (ret < 0))
+        return ret;
     }
 
   return 0;
